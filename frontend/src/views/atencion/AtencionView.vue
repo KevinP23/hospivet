@@ -43,9 +43,11 @@ const mascotaLabel = (mascota) => {
   return cliente ? `${mascota.nombre} — ${cliente.nombre} ${cliente.apellido}` : mascota.nombre
 }
 
+// DD/MM/AAAA, como el mockup ("30/09/2026").
 function formatDate(value) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('es-BO').format(new Date(`${value.slice(0, 10)}T00:00:00`))
+  const [anio, mes, dia] = value.slice(0, 10).split('-')
+  return `${dia}/${mes}/${anio}`
 }
 
 function resetMessages() {
@@ -294,13 +296,15 @@ onMounted(async () => {
       </header>
       <div class="form-panel" v-loading="loading">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <div class="form-columns">
-          <el-form-item label="Buscar mascota">
-            <el-select v-model="historial.idMascota" filterable class="full-width" placeholder="Seleccione una mascota">
-              <el-option v-for="mascota in mascotas" :key="mascota.idMascota" :label="mascotaLabel(mascota)" :value="mascota.idMascota" />
-            </el-select>
-          </el-form-item>
-        </div>
+        <el-form label-position="top" @submit.prevent>
+          <div class="form-columns">
+            <el-form-item label="Buscar mascota">
+              <el-select v-model="historial.idMascota" filterable class="full-width" placeholder="">
+                <el-option v-for="mascota in mascotas" :key="mascota.idMascota" :label="mascotaLabel(mascota)" :value="mascota.idMascota" />
+              </el-select>
+            </el-form-item>
+          </div>
+        </el-form>
         <div class="form-actions">
           <el-button type="primary" :disabled="!historial.idMascota" @click="buscarHistorial">Buscar historial</el-button>
           <el-button plain @click="volverALaFicha">Volver a la ficha</el-button>
@@ -320,7 +324,7 @@ onMounted(async () => {
             <template #default="scope"><span class="multiline">{{ scope.row.recetas.join('\n') }}</span></template>
           </el-table-column>
           <template #empty>
-            <div class="empty-appointments">Sin historial previo</div>
+            <div class="empty-appointments inventory-empty">Sin historial previo</div>
           </template>
         </el-table>
       </div>
@@ -333,15 +337,15 @@ onMounted(async () => {
       </header>
       <div class="form-panel" v-loading="loading">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <el-form ref="diagnosticoFormRef" :model="diagnosticoForm" :rules="diagnosticoRules" label-position="top" @submit.prevent="guardarDiagnostico">
+        <el-form ref="diagnosticoFormRef" :model="diagnosticoForm" :rules="diagnosticoRules" label-position="top" hide-required-asterisk @submit.prevent="guardarDiagnostico">
           <div class="form-columns">
             <el-form-item label="Mascota">
-              <el-select v-model="diagnosticoForm.idMascota" filterable class="full-width" placeholder="Seleccione una mascota" @change="cargarAtencionesDeMascota">
+              <el-select v-model="diagnosticoForm.idMascota" filterable class="full-width" placeholder="" @change="cargarAtencionesDeMascota">
                 <el-option v-for="mascota in mascotas" :key="mascota.idMascota" :label="mascotaLabel(mascota)" :value="mascota.idMascota" />
               </el-select>
             </el-form-item>
             <el-form-item label="Atención médica">
-              <el-select v-model="diagnosticoForm.atencion" class="full-width" placeholder="Seleccione la atención" :disabled="!diagnosticoForm.idMascota">
+              <el-select v-model="diagnosticoForm.atencion" class="full-width" placeholder="" :disabled="!diagnosticoForm.idMascota">
                 <el-option v-for="opcion in opcionesAtencion" :key="opcion.value" :label="opcion.label" :value="opcion.value" />
               </el-select>
             </el-form-item>
@@ -364,10 +368,10 @@ onMounted(async () => {
       </header>
       <div class="form-panel" v-loading="loading">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <el-form ref="tratamientoFormRef" :model="tratamientoForm" :rules="tratamientoRules" label-position="top" @submit.prevent="guardarTratamiento">
+        <el-form ref="tratamientoFormRef" :model="tratamientoForm" :rules="tratamientoRules" label-position="top" hide-required-asterisk @submit.prevent="guardarTratamiento">
           <div class="form-columns">
             <el-form-item label="Diagnóstico asociado">
-              <el-select v-model="tratamientoForm.idDiagnostico" filterable class="full-width" placeholder="Seleccione el diagnóstico">
+              <el-select v-model="tratamientoForm.idDiagnostico" filterable class="full-width" placeholder="">
                 <el-option v-for="diagnostico in diagnosticos" :key="diagnostico.idDiagnostico" :label="`${diagnostico.codigo} — ${diagnostico.descripcion}`" :value="diagnostico.idDiagnostico" />
               </el-select>
             </el-form-item>
@@ -402,10 +406,10 @@ onMounted(async () => {
       </header>
       <div class="form-panel" v-loading="loading">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <el-form ref="recetaFormRef" :model="recetaForm" :rules="recetaRules" label-position="top" @submit.prevent="guardarReceta">
+        <el-form ref="recetaFormRef" :model="recetaForm" :rules="recetaRules" label-position="top" hide-required-asterisk @submit.prevent="guardarReceta">
           <div class="form-columns">
             <el-form-item label="Atención y mascota">
-              <el-select v-model="recetaForm.idAtencion" filterable class="full-width" placeholder="Seleccione la atención">
+              <el-select v-model="recetaForm.idAtencion" filterable class="full-width" placeholder="">
                 <el-option v-for="atencion in atenciones" :key="atencion.idAtencion" :label="`${atencion.codigo} — ${atencion.mascota}`" :value="atencion.idAtencion" />
               </el-select>
             </el-form-item>
@@ -454,5 +458,11 @@ onMounted(async () => {
   width: 100%;
   line-height: normal;
   text-align: left;
+}
+
+/* Diagnóstico y Tratamiento indicado con la misma letra que los demás campos (COR-08, D7). */
+:deep(.el-textarea__inner) {
+  color: var(--hv-text);
+  font-size: 20px;
 }
 </style>
