@@ -198,13 +198,6 @@ button.profile-pill {
   min-height: 450px;
 }
 
-.inventory-search {
-  display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(220px, 0.55fr);
-  column-gap: 25px;
-  max-width: 980px;
-}
-
 .inventory-toolbar {
   margin-top: -2px;
   margin-bottom: 20px;
@@ -238,6 +231,18 @@ button.profile-pill {
   background: #eaf4f2;
   font-size: 21px;
   font-weight: 800;
+}
+
+/* "No hay productos registrados" ocupa todo el ancho, como el mockup (pág. 77). */
+.inventory-table .el-table__empty-text:has(.inventory-empty) {
+  width: 100%;
+  padding: 12px 0;
+  line-height: normal;
+  text-align: left;
+}
+
+.inventory-empty {
+  font-size: 17px;
 }
 
 .inventory-table {
@@ -279,28 +284,14 @@ button.profile-pill {
   font-size: 16px;
 }
 
+.table-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
 .table-action.danger.el-button {
   color: var(--hv-danger);
-}
-
-.stock-status {
-  display: inline-block;
-  padding: 5px 9px;
-  border-radius: 14px;
-  color: #176965;
-  background: #e6f4ef;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.stock-status.stock_bajo {
-  color: #8a5a00;
-  background: #fff2cf;
-}
-
-.stock-status.agotado {
-  color: #a42c31;
-  background: #fde7e8;
 }
 
 .delete-panel h2 {
@@ -334,6 +325,12 @@ button.profile-pill {
   min-height: 47px;
   border-radius: 8px;
   box-shadow: 0 0 0 1px var(--hv-border) inset !important;
+}
+
+/* El contenedor del calendario y del reloj mide lo mismo que su caja (47 px);
+   si no, el mensaje de error queda encima del campo (COR-07, E1). */
+.el-date-editor.el-input {
+  height: auto;
 }
 
 .el-input__inner,
@@ -486,10 +483,6 @@ button.profile-pill {
   }
 
   .form-columns {
-    grid-template-columns: 1fr;
-  }
-
-  .inventory-search {
     grid-template-columns: 1fr;
   }
 
