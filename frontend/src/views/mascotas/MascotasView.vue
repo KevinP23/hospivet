@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { listarClientes } from '../../api/clientes'
 import { registrarMascota } from '../../api/mascotas'
@@ -25,12 +25,14 @@ const emptyForm = () => ({
 })
 const form = reactive(emptyForm())
 
+// COR-05 D2: bajo el campo vacío va "Campo obligatorio"; la alerta dice "Complete los campos obligatorios" (pág. 71).
+const CAMPO_OBLIGATORIO = 'Campo obligatorio'
 const rules = {
-  idCliente: [{ required: true, message: 'Seleccione el cliente propietario', trigger: 'change' }],
-  nombre: [{ required: true, message: 'Complete los campos obligatorios', trigger: 'blur' }],
-  especie: [{ required: true, message: 'Complete los campos obligatorios', trigger: 'blur' }],
+  idCliente: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  nombre: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'blur' }],
+  especie: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'blur' }],
   peso: [
-    { required: true, message: 'Complete los campos obligatorios', trigger: 'blur' },
+    { required: true, message: CAMPO_OBLIGATORIO, trigger: 'blur' },
     {
       validator: (_rule, value, callback) => {
         if (value == null || Number(value) <= 0 || !/^\d{1,4}(\.\d{1,2})?$/.test(String(value).trim())) {
@@ -97,9 +99,10 @@ async function submit() {
       sexo: form.sexo || null,
     }
     await registrarMascota(payload)
-    ElMessage.success('Mascota registrada y vinculada al propietario')
+    // COR-05 D4: texto de SD-04 (pasos 14 y 16).
+    ElMessage.success('Mascota registrada')
     Object.assign(form, emptyForm())
-    formRef.value.clearValidate()
+    await limpiarErrores()
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible registrar la mascota')
     fieldErrors.value = apiFieldErrors(error)
@@ -108,10 +111,20 @@ async function submit() {
   }
 }
 
-function cancel() {
+async function cancel() {
   Object.assign(form, emptyForm())
   errorMessage.value = ''
   fieldErrors.value = {}
+  await limpiarErrores()
+}
+
+/**
+ * COR-05 E1: al vaciar el formulario, el selector de propietario se valida solo (regla "change") y esa validación
+ * termina después de un ciclo de actualización. Se espera a que termine y recién entonces se limpian los errores.
+ */
+async function limpiarErrores() {
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve))
   formRef.value?.clearValidate()
 }
 
@@ -128,10 +141,11 @@ onMounted(load)
     <div class="form-panel" v-loading="loading">
       <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
 
-      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submit">
+      <!-- COR-05 D1 y D5: sin asteriscos ni textos de ayuda dentro de los campos, como el mockup. -->
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" hide-required-asterisk @submit.prevent="submit">
         <div class="form-columns">
           <el-form-item label="Cliente propietario" prop="idCliente" :error="fieldErrors.idCliente">
-            <el-select v-model="form.idCliente" filterable placeholder="Seleccione un cliente" class="full-width">
+            <el-select v-model="form.idCliente" filterable placeholder="" class="full-width">
               <el-option
                 v-for="cliente in clientes"
                 :key="cliente.idCliente"
@@ -159,14 +173,14 @@ onMounted(load)
               class="full-width"
             />
           </el-form-item>
-          <el-form-item label="Edad calculada">
-            <el-input :model-value="calculatedAge" readonly placeholder="Se calcula con la fecha" />
+          <el-form-item label="Edad">
+            <el-input :model-value="calculatedAge" readonly />
           </el-form-item>
           <el-form-item label="Peso en kg" prop="peso" :error="fieldErrors.peso">
             <el-input v-model="form.peso" type="number" step="0.1" />
           </el-form-item>
           <el-form-item label="Sexo" prop="sexo" :error="fieldErrors.sexo">
-            <el-select v-model="form.sexo" placeholder="Seleccione" class="full-width" clearable>
+            <el-select v-model="form.sexo" placeholder="" class="full-width" clearable>
               <el-option label="Macho" value="M" />
               <el-option label="Hembra" value="H" />
             </el-select>
