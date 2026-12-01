@@ -49,6 +49,22 @@ Fuente visual revisada: `Iteracion5_Hospivet_integrada.docx`. El documento Word 
 - *Cancelar cita*: como la pág. 109, con los avisos del SD-11.
 - Agregado sobre el mockup, por decisión del responsable: el botón *Registrar cita* y la columna *Acciones* (*Modificar*, *Cancelar*), y el mensaje "Cita no encontrada" de la búsqueda (COR-07, D-26).
 
+## Atención médica
+
+- *Consultar historial*: *Buscar mascota*, *Buscar historial*, *Volver a la ficha* y tabla Fecha, Atención, Diagnóstico, Tratamiento y Receta; sin registros, la franja "Sin historial previo" (págs. 171–172).
+- *Registrar diagnóstico*, *Registrar tratamiento* y *Registrar receta* con los campos, mensajes y avisos de las págs. 177, 182 y 187 y SD-23 a SD-25, sin asteriscos ni textos dentro de los campos.
+- Agregado sobre el mockup, por decisión del responsable: la fila de botones de las cuatro operaciones (COR-08, D-27).
+
+## Promociones
+
+- *Crear*, *Editar*, *Publicar* y *Eliminar promoción* con los campos, mensajes y avisos de las págs. 192–210 y SD-26 a SD-29; porcentaje "20", *Buscar promoción* con el código y la alerta "Vigencia inválida: la fecha de fin debe ser posterior al inicio." de la pág. 199.
+- Agregado sobre el mockup, por decisión del responsable: el listado *Gestión de promociones* y los textos de ayuda dentro de los campos (COR-09, D-28).
+
+## Facturación
+
+- *Revisar*, *Editar*, *Generar*, *Imprimir* y *Enviar factura* con los campos, mensajes y avisos de las págs. 144–166 y SD-17 a SD-21; montos con coma, tablas de cuatro columnas y la alerta "Cantidad inválida: debe ser numérica y mayor que 0." de la pág. 150.
+- Agregado sobre el mockup, por decisión del responsable: el listado *Gestión de facturación*, los textos de ayuda dentro de los campos y el campo *Línea del detalle* de *Editar factura* (COR-10, D-29).
+
 ## Elementos fuera del alcance
 
 El menú principal (interfaz de navegación de 3.1.1) está implementado según COR-02. Inventario, citas, atención médica, promociones, facturación y reportes ya están implementados; *Reportes* quedó habilitado en la navegación y en el menú al construir R06. Su correspondencia con las interfaces está en `requisitos-inventario.md`, `requisitos-citas.md`, `requisitos-facturacion.md`, `requisitos-reportes.md` y en los planes de `docs/modulos`.

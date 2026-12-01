@@ -22,6 +22,9 @@ Estado de cada módulo según `docs/METODOLOGIA.md`. Los módulos R01 a R05 se c
 | COR-05 Mascotas igual al PDF | R3.1 · interfaz *Registrar mascota* | SD-04 | Cerrado (2026-11-26) | [plan](COR-05-mascotas-como-pdf/plan.md) |
 | COR-06 Inventario igual al PDF | R4.1–R4.4 · interfaces de *Inventario* | SD-05 a SD-08 | Cerrado (2026-11-30) | [plan](COR-06-inventario-como-pdf/plan.md) |
 | COR-07 Citas igual al PDF | R5.1–R5.4 · interfaces de *Citas* | SD-09 a SD-12 | Cerrado (2026-11-30) | [plan](COR-07-citas-como-pdf/plan.md) |
+| COR-08 Atención médica igual al PDF | R8.1–R8.4 · interfaces de *Atención médica* | SD-22 a SD-25 | Cerrado (2026-11-30) | [plan](COR-08-atencion-como-pdf/plan.md) |
+| COR-09 Promociones igual al PDF | R9.1–R9.4 · interfaces de *Promociones* | SD-26 a SD-29 | Cerrado (2026-12-01) | [plan](COR-09-promociones-como-pdf/plan.md) |
+| COR-10 Facturación igual al PDF | R7.1–R7.5 · interfaces de *Facturación* | SD-17 a SD-21 | Cerrado (2026-12-01) | [plan](COR-10-facturacion-como-pdf/plan.md) |
 
 ## Orden propuesto para los módulos nuevos
 
