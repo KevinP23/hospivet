@@ -105,6 +105,23 @@ async function guardarPromocion() {
 const promocionBuscada = ref(null)
 const promocionCargada = ref(null)
 
+// D5 (COR-09): el campo muestra solo el código, como el mockup; se sigue buscando por código o título.
+const filtroBusqueda = ref('')
+const promocionesFiltradas = computed(() => {
+  const texto = filtroBusqueda.value.trim().toLowerCase()
+  if (!texto) return promociones.value
+  return promociones.value.filter((promocion) =>
+    promocion.codigo.toLowerCase().includes(texto) || promocion.titulo.toLowerCase().includes(texto))
+})
+
+const VIGENCIA_INVALIDA = 'Vigencia inválida: la fecha de fin debe ser posterior al inicio.'
+
+// D6 (COR-09): si el único problema es la fecha de fin, la alerta dice lo del mockup (pág. 199).
+function alertaEdicion(invalidos) {
+  const campos = Object.keys(invalidos)
+  return campos.length === 1 && campos[0] === 'fechaFin' ? VIGENCIA_INVALIDA : 'Datos inválidos'
+}
+
 async function buscarPromocion() {
   resetMessages()
   if (!promocionBuscada.value) return
@@ -136,7 +153,7 @@ async function guardarCambios() {
   const invalidos = camposVacios()
   if (!invalidos.fechaFin && finNoPosterior()) invalidos.fechaFin = 'Fin posterior al inicio'
   if (Object.keys(invalidos).length) {
-    errorMessage.value = 'Datos inválidos'
+    errorMessage.value = alertaEdicion(invalidos)
     fieldErrors.value = invalidos
     return
   }
@@ -147,8 +164,8 @@ async function guardarCambios() {
     await cargarPromociones()
     await buscarPromocion()
   } catch (error) {
-    errorMessage.value = 'Datos inválidos'
     fieldErrors.value = apiFieldErrors(error)
+    errorMessage.value = alertaEdicion(fieldErrors.value)
   } finally {
     saving.value = false
   }
@@ -284,8 +301,17 @@ onMounted(async () => {
         <el-form label-position="top" @submit.prevent>
           <div class="form-columns">
             <el-form-item v-if="mode === 'editar'" label="Buscar promoción">
-              <el-select v-model="promocionBuscada" filterable class="full-width" placeholder="Código o título">
-                <el-option v-for="promocion in promociones" :key="promocion.idPromocion" :label="`${promocion.codigo} — ${promocion.titulo}`" :value="promocion.idPromocion" />
+              <el-select
+                v-model="promocionBuscada"
+                filterable
+                :filter-method="(texto) => { filtroBusqueda = texto }"
+                class="full-width"
+                placeholder="Código o título"
+                @visible-change="(abierto) => { if (abierto) filtroBusqueda = '' }"
+              >
+                <el-option v-for="promocion in promocionesFiltradas" :key="promocion.idPromocion" :label="promocion.codigo" :value="promocion.idPromocion">
+                  {{ promocion.codigo }} — {{ promocion.titulo }}
+                </el-option>
               </el-select>
             </el-form-item>
             <el-form-item label="Título" :error="fieldErrors.titulo">
@@ -296,10 +322,10 @@ onMounted(async () => {
             </el-form-item>
             <el-form-item label="Porcentaje de descuento" :error="fieldErrors.porcentajeDescuento">
               <!-- N-04: el control solo admite valores entre 0 y 100. -->
-              <el-input-number v-model="form.porcentajeDescuento" :min="0" :max="100" :precision="2" :controls="false" class="full-width" />
+              <el-input-number v-model="form.porcentajeDescuento" :min="0" :max="100" :controls="false" class="full-width porcentaje" />
             </el-form-item>
             <el-form-item label="Aplicar a servicio o producto" :error="fieldErrors.aplicaA">
-              <el-select v-model="form.aplicaA" multiple filterable class="full-width" placeholder="Seleccione">
+              <el-select v-model="form.aplicaA" multiple filterable class="full-width aplica-a" placeholder="Seleccione">
                 <el-option-group label="Servicios">
                   <el-option v-for="servicio in servicios" :key="`S-${servicio.idServicio}`" :label="servicio.nombre" :value="`S-${servicio.idServicio}`" />
                 </el-option-group>
@@ -393,3 +419,24 @@ onMounted(async () => {
     </template>
   </section>
 </template>
+
+<style scoped>
+/* D3 (COR-09): el porcentaje se ve como "20", alineado a la izquierda como el mockup. */
+.porcentaje :deep(.el-input__inner) {
+  text-align: left;
+}
+
+/* D4 (COR-09): los servicios o productos elegidos con la misma letra que los demás campos. */
+.aplica-a :deep(.el-tag) {
+  height: auto;
+  padding: 0 6px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--hv-text);
+  font-size: 20px;
+}
+
+.aplica-a :deep(.el-tag .el-tag__content) {
+  line-height: 1.3;
+}
+</style>
