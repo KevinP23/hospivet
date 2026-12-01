@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Implementado (retroactivo) · En revisión |
+| Estado | Cerrado (pruebas aprobadas por el responsable el 2026-11-30) |
 | Versión | 1 |
 | Fecha | 2026-10-21 |
 | Requisitos | R4.1–R4.4 y sus subfunciones |
@@ -23,16 +23,16 @@ Controlar productos, medicamentos e insumos: consultar existencias, registrar pr
 
 | ID | Requisito | Criterio verificable | Mensaje exacto |
 |---|---|---|---|
-| CA-01 | R4.1.1–2 | El listado muestra producto, código, categoría, precio en Bs, existencia y estado. | — |
-| CA-02 | R4.1.3 | Sin productos o sin coincidencias, la tabla lo indica y conserva los filtros. | "No hay productos registrados" |
-| CA-03 | R4.2.1–3 | Sin nombre, categoría, precio, cantidad inicial o stock mínimo no se guarda. | "Complete los campos obligatorios" |
+| CA-01 | R4.1.1–2 | El listado muestra producto, categoría, precio en Bs, existencia y estado (texto simple); se busca por nombre o código (COR-06). | — |
+| CA-02 | R4.1.3 | Sin productos o sin coincidencias, la tabla lo indica con la franja de la pág. 77 y conserva el criterio de búsqueda. | "No hay productos registrados" |
+| CA-03 | R4.2.1–3 | Sin nombre, categoría, precio, cantidad inicial o stock mínimo no se guarda; "Campo obligatorio" bajo cada campo vacío, sin asteriscos (COR-06). | "Complete los campos obligatorios" |
 | CA-04 | R4.2.4–5 | Precio o cantidad inicial no positivos, o stock mínimo negativo, no se guarda. | "Precio o cantidad inválidos" |
-| CA-05 | R4.2.6 | Con datos válidos se guarda y vuelve al listado. | "Producto guardado en el inventario" |
-| CA-06 | R4.3.1–2, R4.3.4 | Eliminar muestra el producto y su existencia y exige confirmar; al confirmar desaparece del listado. | "Producto eliminado del inventario" |
-| CA-07 | R4.3.3 | Cancelar la eliminación vuelve al listado sin cambios. | — |
+| CA-05 | R4.2.6 | Con datos válidos se guarda y vuelve al listado. | "Producto agregado" (SD-06, COR-06) |
+| CA-06 | R4.3.1–2, R4.3.4 | Eliminar muestra el producto y su existencia y exige confirmar; al confirmar desaparece del listado. | "Producto eliminado del listado activo" (SD-07, COR-06) |
+| CA-07 | R4.3.3 | Cancelar la eliminación vuelve al listado sin cambios. | "Operación cancelada; el producto se conserva" (SD-07, COR-06) |
 | CA-08 | R4.4.1–2 | Buscar un producto inexistente informa el error. | "Producto no encontrado" |
-| CA-09 | R4.4.3–6 | Se ve la existencia actual; una cantidad vacía, negativa o con decimales no se guarda. | "Cantidad inválida" |
-| CA-10 | R4.4.7 | Una cantidad válida y distinta actualiza el stock y registra un movimiento con el veterinario de la sesión. | "Existencia actualizada correctamente" |
+| CA-09 | R4.4.3–6 | Se ve la existencia actual; una cantidad vacía, negativa o con decimales no se guarda; el mensaje sale en la alerta y bajo el campo (COR-06). | "Cantidad inválida" |
+| CA-10 | R4.4.7 | Una cantidad válida y distinta actualiza el stock y registra un movimiento con el veterinario de la sesión. | "Stock actualizado" (SD-08, COR-06) |
 
 ## 4. Diseño implementado
 
@@ -50,7 +50,7 @@ Controlar productos, medicamentos e insumos: consultar existencias, registrar pr
 Clases: `InventarioController`, `InventarioService`, `ProductoCreateRequest`, `StockUpdateRequest`, `ProductoResponse`, `Producto`, `MovimientoInventario` y sus mappers.
 
 ### 4.3 Frontend
-`InventarioView.vue` (ruta `/inventario`) con cuatro estados: listado, agregar, actualizar stock y confirmación de eliminación.
+`InventarioView.vue` (ruta `/inventario`) con cuatro estados: listado, agregar, actualizar stock y confirmación de eliminación. Desde COR-06 (D-25) las cuatro pantallas siguen los mockups; el botón *Agregar producto* y la columna *Acciones* se mantienen porque son el único camino a las otras tres pantallas.
 
 ## 5. Decisiones y diferencias con la documentación
 
