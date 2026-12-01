@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Implementado (retroactivo) · En revisión |
+| Estado | Cerrado (pruebas aprobadas por el responsable el 2026-11-26) |
 | Versión | 1 |
 | Fecha | 2026-10-21 |
 | Requisitos | R3.1, R3.1.1–7 |
@@ -24,9 +24,9 @@ Registrar la mascota y vincularla obligatoriamente a un cliente activo para llev
 | ID | Requisito | Criterio verificable | Mensaje exacto |
 |---|---|---|---|
 | CA-01 | R3.1.1 | El formulario muestra los campos y la edad se calcula al elegir la fecha de nacimiento. | — |
-| CA-02 | R3.1.2–3 | Sin propietario, nombre, especie o peso no se guarda y se conservan los datos. | "Complete los campos obligatorios" |
+| CA-02 | R3.1.2–3 | Sin propietario, nombre, especie o peso no se guarda y se conservan los datos; bajo cada campo vacío "Campo obligatorio" (COR-05). | "Complete los campos obligatorios" |
 | CA-03 | R3.1.4–5 | Peso cero o negativo, o fecha de nacimiento futura, no se guarda. | "Edad o peso inválido" |
-| CA-04 | R3.1.6–7 | Con datos válidos se guarda vinculada al propietario y el formulario se limpia. | "Mascota registrada y vinculada al propietario" |
+| CA-04 | R3.1.6–7 | Con datos válidos se guarda vinculada al propietario y el formulario queda limpio, sin errores marcados. | "Mascota registrada" (SD-04; COR-05, D-24) |
 
 ## 4. Diseño implementado
 
