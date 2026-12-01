@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | Implementado (retroactivo) · En revisión |
+| Estado | Cerrado (pruebas aprobadas por el responsable el 2026-11-30) |
 | Versión | 1 |
 | Fecha | 2026-10-21 |
 | Requisitos | R5.1–R5.4 y sus subfunciones |
@@ -24,13 +24,13 @@ Organizar la agenda del veterinario: registrar, modificar, cancelar y consultar 
 | ID | Requisito | Criterio verificable | Mensaje exacto |
 |---|---|---|---|
 | CA-01 | R5.1.1 | Al elegir el cliente, el selector de mascota muestra solo sus mascotas. | — |
-| CA-02 | R5.1.2 | Sin cliente, mascota, servicio, fecha, hora o motivo no se guarda. | "Complete los campos obligatorios" |
+| CA-02 | R5.1.2 | Sin cliente, mascota, servicio, fecha, hora o motivo no se guarda; "Campo obligatorio" bajo cada campo vacío, sin asteriscos (COR-07). | "Complete los campos obligatorios" |
 | CA-03 | R5.1.3–4 | Si el horario se solapa con la duración del servicio de otra cita programada del veterinario, no se guarda y se conservan los datos (D-11). | "Horario no disponible, seleccione otro" |
 | CA-11 | — | No se registra ni modifica una cita con fecha y hora pasadas; el calendario no ofrece días anteriores (D-10). | "Seleccione una fecha y hora futuras" |
-| CA-04 | R5.1.5 | Con datos válidos se guarda en estado *Programada*. | "Cita registrada correctamente" |
-| CA-05 | R5.2.1–5 | Modificar cambia servicio, fecha y hora de una cita programada, validando la disponibilidad. | "Cambios de la cita guardados" / "Horario no disponible, seleccione otro" |
-| CA-06 | R5.3.1–2, R5.3.4 | Cancelar muestra la cita, exige confirmar y la deja en estado *Cancelada* sin borrarla. | "Cita cancelada correctamente" |
-| CA-07 | R5.3.3 | Volver sin confirmar mantiene la cita programada. | — |
+| CA-04 | R5.1.5 | Con datos válidos se guarda en estado *Programada*. | "Cita registrada" (SD-09, COR-07) |
+| CA-05 | R5.2.1–5 | Modificar cambia servicio, fecha y hora de una cita programada, validando la disponibilidad. | "Cita modificada" (SD-10, COR-07) / "Horario no disponible, seleccione otro" |
+| CA-06 | R5.3.1–2, R5.3.4 | Cancelar muestra la cita, exige confirmar y la deja en estado *Cancelada* sin borrarla. | "Cita cancelada" (SD-11, COR-07) |
+| CA-07 | R5.3.3 | Volver sin confirmar mantiene la cita programada. | "Cancelación anulada; la cita se mantiene" (SD-11, COR-07) |
 | CA-08 | R5.4.1–6 | El listado muestra fecha, hora, cliente, mascota, servicio y estado, y filtra por día. | — |
 | CA-09 | R5.4.7 | Un día sin citas lo informa y conserva la fecha elegida. | "No hay citas registradas para la fecha seleccionada" |
 | CA-10 | — | Un horario de una cita cancelada vuelve a quedar disponible. | — |
@@ -52,7 +52,7 @@ Organizar la agenda del veterinario: registrar, modificar, cancelar y consultar 
 Clases: `CitaController`, `CitaService`, `CitaCreateRequest`, `CitaUpdateRequest`, `CitaResponse`, `Cita`, `CitaMapper`, `ServicioController`, `ServicioService`.
 
 ### 4.3 Frontend
-`CitasView.vue` (ruta `/citas`) con cuatro estados: listado, registrar, modificar y confirmación de cancelación. El veterinario sale de la sesión y no se elige.
+`CitasView.vue` (ruta `/citas`) con cuatro estados: listado, registrar, modificar y confirmación de cancelación. El veterinario sale de la sesión y no se elige. Desde COR-07 (D-26) las pantallas siguen los mockups: sin *Observaciones*, nombre del veterinario, fechas DD/MM/AAAA y búsqueda de la cita por código en *Modificar cita*; el botón *Registrar cita* y la columna *Acciones* se mantienen.
 
 ## 5. Decisiones y diferencias con la documentación
 

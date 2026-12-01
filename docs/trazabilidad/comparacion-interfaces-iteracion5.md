@@ -27,11 +27,27 @@ Fuente visual revisada: `Iteracion5_Hospivet_integrada.docx`. El documento Word 
 
 ## Registro de mascota
 
-- Distribución del mockup: propietario/nombre, especie/raza, fecha de nacimiento/edad calculada, peso/sexo y observaciones.
+- Distribución del mockup: propietario/nombre, especie/raza, fecha de nacimiento/edad, peso/sexo y observaciones (etiqueta "Edad" y sin textos de ayuda, COR-05).
 - Corrección aprobada aplicada: se almacena `fechaNacimiento`; la edad solo se calcula y muestra, no se persiste.
 - La mascota se vincula a un cliente existente mediante `idCliente`.
 - Acciones: `Guardar mascota` y `Cancelar`.
-- Estados contemplados: `Complete los campos obligatorios` y `Edad o peso inválido`.
+- Estados contemplados: `Complete los campos obligatorios` (con "Campo obligatorio" bajo cada campo vacío, sin asteriscos) y `Edad o peso inválido`, como el mockup; aviso "Mascota registrada" (COR-05, D-24).
+
+## Inventario
+
+- *Consultar inventario*: *Buscar producto* (nombre o código), tabla Producto, Categoría, Precio, Existencia y Estado en texto, y la franja "No hay productos registrados" (págs. 76–77).
+- *Agregar producto*: sin asteriscos, "Campo obligatorio" bajo el campo vacío, "Precio o cantidad inválidos" y aviso "Producto agregado" (págs. 82–83, SD-06).
+- *Actualizar stock*: buscador "código — nombre" con las coincidencias sugeridas en el mismo campo, "Cantidad inválida" en la alerta y bajo el campo, "Producto no encontrado" con "—" y aviso "Stock actualizado" (págs. 93–94, SD-08).
+- *Eliminar producto*: como la pág. 88, con los avisos del SD-07.
+- Agregado sobre el mockup, por decisión del responsable: el botón *Agregar producto* y la columna *Acciones* (*Stock*, *Eliminar*), único camino a las otras tres pantallas (COR-06, D-25).
+
+## Citas
+
+- *Consultar citas del veterinario*: *Filtrar por día*, *Filtrar citas*, *Ver todas* y tabla Fecha (DD/MM/AAAA), Hora, Cliente, Mascota, Servicio y Estado; sin citas, títulos y la franja "No hay citas registradas para la fecha seleccionada" (págs. 114–115).
+- *Registrar cita*: Cliente, Mascota, Veterinario (nombre de la sesión), Servicio solicitado, Fecha, Hora y Motivo; "Horario no disponible, seleccione otro" en la alerta y bajo *Hora*; aviso "Cita registrada" (pág. 99, SD-09).
+- *Modificar cita*: búsqueda por código, Cliente y mascota, Servicio, Fecha y Hora; aviso "Cita modificada" (pág. 104, SD-10).
+- *Cancelar cita*: como la pág. 109, con los avisos del SD-11.
+- Agregado sobre el mockup, por decisión del responsable: el botón *Registrar cita* y la columna *Acciones* (*Modificar*, *Cancelar*), y el mensaje "Cita no encontrada" de la búsqueda (COR-07, D-26).
 
 ## Elementos fuera del alcance
 
