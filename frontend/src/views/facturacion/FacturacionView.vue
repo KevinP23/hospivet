@@ -83,6 +83,9 @@ function agregarAlDetalle() {
   generar.item = null
 }
 
+// D8 (COR-10): el campo muestra lo ya agregado ("Consulta general / Vacunación"), como el mockup.
+const agregadosTexto = computed(() => generar.detalle.map((linea) => linea.nombre).join(' / '))
+
 const subtotalDe = (lineas) => redondear(lineas.reduce((total, linea) => total + linea.precio * linea.cantidad, 0))
 
 // N-04: promociones publicadas, vigentes hoy y asociadas a algún ítem del detalle (o sin ítems asociados).
@@ -178,12 +181,12 @@ async function buscarFacturaEditar() {
       factura,
       idCliente: factura.idCliente,
       fecha: factura.fechaHora.slice(0, 10),
-      descuento: String(Number(factura.descuento).toFixed(2)),
+      descuento: conComa(factura.descuento),
       lineas: factura.detalle.map((linea) => ({
         idDetalle: linea.idDetalle,
         descripcion: linea.descripcion,
         cantidad: String(linea.cantidad),
-        precioUnitario: String(Number(linea.precioUnitario).toFixed(2)),
+        precioUnitario: conComa(linea.precioUnitario),
       })),
       idLinea: factura.detalle[0]?.idDetalle ?? null,
     })
@@ -195,7 +198,19 @@ async function buscarFacturaEditar() {
 }
 
 const esEnteroPositivo = (value) => /^\d+$/.test(String(value).trim()) && Number(value) > 0
-const esMontoNoNegativo = (value) => /^\d+(\.\d{1,2})?$/.test(String(value).trim())
+// D6 (COR-10): los montos se muestran con coma ("80,00"), como el mockup; se acepta coma o punto.
+const esMontoNoNegativo = (value) => /^\d+([.,]\d{1,2})?$/.test(String(value).trim())
+const aNumero = (value) => Number(String(value).trim().replace(',', '.'))
+const conComa = (value) => Number(value).toFixed(2).replace('.', ',')
+
+const CANTIDAD_INVALIDA = 'Cantidad inválida: debe ser numérica y mayor que 0.'
+
+// D7 (COR-10): si el único error es la cantidad, la alerta dice lo del mockup (pág. 150);
+// con cualquier otro error, "Datos inválidos" (SD-18).
+function alertaEdicion(errores) {
+  const campos = Object.keys(errores || {})
+  return campos.length === 1 && campos[0] === 'cantidad' ? CANTIDAD_INVALIDA : 'Datos inválidos'
+}
 
 // N-07: alerta "Datos inválidos" y, bajo el campo, la regla con los textos de la interfaz.
 function validarEdicion() {
@@ -211,8 +226,8 @@ function validarEdicion() {
       return errores
     }
   }
-  const subtotal = redondear(editar.lineas.reduce((total, linea) => total + Number(linea.precioUnitario) * Number(linea.cantidad), 0))
-  if (!esMontoNoNegativo(editar.descuento) || Number(editar.descuento) > subtotal) {
+  const subtotal = redondear(editar.lineas.reduce((total, linea) => total + aNumero(linea.precioUnitario) * Number(linea.cantidad), 0))
+  if (!esMontoNoNegativo(editar.descuento) || aNumero(editar.descuento) > subtotal) {
     return { descuento: 'Descuento entre 0 y el subtotal' }
   }
   return null
@@ -222,7 +237,7 @@ async function guardarCambios() {
   resetMessages()
   const errores = validarEdicion()
   if (errores) {
-    errorMessage.value = 'Datos inválidos'
+    errorMessage.value = alertaEdicion(errores)
     fieldErrors.value = errores
     return
   }
@@ -231,19 +246,19 @@ async function guardarCambios() {
     await editarFactura(editar.factura.idFactura, {
       idCliente: editar.idCliente,
       fecha: editar.fecha,
-      descuento: Number(editar.descuento),
+      descuento: aNumero(editar.descuento),
       lineas: editar.lineas.map((linea) => ({
         idDetalle: linea.idDetalle,
         descripcion: linea.descripcion,
         cantidad: Number(linea.cantidad),
-        precioUnitario: Number(linea.precioUnitario),
+        precioUnitario: aNumero(linea.precioUnitario),
       })),
     })
     ElMessage.success('Factura actualizada')
     await buscarFacturaEditar()
   } catch (error) {
-    errorMessage.value = 'Datos inválidos'
     fieldErrors.value = apiFieldErrors(error)
+    errorMessage.value = alertaEdicion(fieldErrors.value)
   } finally {
     saving.value = false
   }
@@ -424,7 +439,13 @@ onMounted(async () => {
               </el-select>
             </el-form-item>
             <el-form-item label="Agregar servicio o producto">
-              <el-select v-model="generar.item" filterable class="full-width" placeholder="Seleccione">
+              <el-select
+                v-model="generar.item"
+                filterable
+                class="full-width"
+                :class="{ 'con-agregados': generar.detalle.length }"
+                :placeholder="agregadosTexto || 'Seleccione'"
+              >
                 <el-option-group label="Servicios">
                   <el-option v-for="item in catalogo.filter((elemento) => elemento.tipo === 'SERVICIO')" :key="item.clave" :label="item.nombre" :value="item.clave" />
                 </el-option-group>
@@ -446,16 +467,16 @@ onMounted(async () => {
           <el-button plain @click="abrirListado">Cancelar</el-button>
         </div>
         <el-table :data="generar.detalle" class="inventory-table invoice-table" empty-text=" ">
-          <el-table-column prop="nombre" label="Descripción" min-width="180" />
-          <el-table-column prop="cantidad" label="Cantidad" width="110" />
-          <el-table-column label="Precio unitario" width="150">
+          <el-table-column prop="nombre" label="Descripción" min-width="150" />
+          <el-table-column prop="cantidad" label="Cantidad" min-width="150" />
+          <el-table-column label="Precio unitario" min-width="150">
             <template #default="scope">{{ money(scope.row.precio) }}</template>
           </el-table-column>
-          <el-table-column label="Subtotal" width="150">
+          <el-table-column label="Subtotal" min-width="150">
             <template #default="scope">{{ money(scope.row.precio * scope.row.cantidad) }}</template>
           </el-table-column>
           <template #empty>
-            <div v-if="generar.noEncontrado" class="empty-appointments">Servicio o producto no encontrado</div>
+            <div v-if="generar.noEncontrado" class="empty-appointments inventory-empty">Servicio o producto no encontrado</div>
           </template>
         </el-table>
         <div v-if="generar.detalle.length" class="invoice-totals">
@@ -494,16 +515,16 @@ onMounted(async () => {
           <el-button plain @click="abrirListado">Volver al listado</el-button>
         </div>
         <el-table :data="revisar.factura?.detalle || []" class="inventory-table invoice-table" empty-text=" ">
-          <el-table-column prop="descripcion" label="Descripción" min-width="180" />
-          <el-table-column prop="cantidad" label="Cantidad" width="110" />
-          <el-table-column label="Precio unitario" width="150">
+          <el-table-column prop="descripcion" label="Descripción" min-width="150" />
+          <el-table-column prop="cantidad" label="Cantidad" min-width="150" />
+          <el-table-column label="Precio unitario" min-width="150">
             <template #default="scope">{{ money(scope.row.precioUnitario) }}</template>
           </el-table-column>
-          <el-table-column label="Subtotal" width="150">
+          <el-table-column label="Subtotal" min-width="150">
             <template #default="scope">{{ money(scope.row.subtotal) }}</template>
           </el-table-column>
           <template #empty>
-            <div v-if="revisar.noEncontrada" class="empty-appointments">Factura no encontrada</div>
+            <div v-if="revisar.noEncontrada" class="empty-appointments inventory-empty">Factura no encontrada</div>
           </template>
         </el-table>
         <div v-if="revisar.factura" class="invoice-totals">
@@ -592,12 +613,12 @@ onMounted(async () => {
         </div>
         <template v-if="imprimir.vistaPrevia">
           <el-table :data="imprimir.vistaPrevia.detalle" class="inventory-table invoice-table">
-            <el-table-column prop="descripcion" label="Descripción" min-width="180" />
-            <el-table-column prop="cantidad" label="Cantidad" width="110" />
-            <el-table-column label="Precio unitario" width="150">
+            <el-table-column prop="descripcion" label="Descripción" min-width="150" />
+            <el-table-column prop="cantidad" label="Cantidad" min-width="150" />
+            <el-table-column label="Precio unitario" min-width="150">
               <template #default="scope">{{ money(scope.row.precioUnitario) }}</template>
             </el-table-column>
-            <el-table-column label="Subtotal" width="150">
+            <el-table-column label="Subtotal" min-width="150">
               <template #default="scope">{{ money(scope.row.subtotal) }}</template>
             </el-table-column>
           </el-table>
@@ -669,5 +690,10 @@ onMounted(async () => {
   width: 100%;
   line-height: normal;
   text-align: left;
+}
+
+/* D8 (COR-10): lo ya agregado se lee como texto normal, como el mockup de la pág. 155. */
+.con-agregados :deep(.el-select__placeholder) {
+  color: var(--hv-text);
 }
 </style>
