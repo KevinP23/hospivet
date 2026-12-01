@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { authState } from '../../api/auth'
 import { listarClientes } from '../../api/clientes'
@@ -23,9 +23,15 @@ const servicios = ref([])
 const selectedCita = ref(null)
 const filterDate = ref(hoyLocal())
 const loading = ref(false)
+const consultado = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
 const fieldErrors = ref({})
+const codigoBuscado = ref('')
+
+const CAMPO_OBLIGATORIO = 'Campo obligatorio'
+const HORARIO_NO_DISPONIBLE = 'Horario no disponible, seleccione otro'
+const CITA_NO_ENCONTRADA = 'Cita no encontrada'
 
 const emptyForm = () => ({
   idCliente: null,
@@ -34,22 +40,27 @@ const emptyForm = () => ({
   fecha: '',
   hora: '',
   motivo: '',
-  observaciones: '',
 })
 const form = reactive(emptyForm())
 
 const rules = {
-  idCliente: [{ required: true, message: 'Seleccione el cliente', trigger: 'change' }],
-  idMascota: [{ required: true, message: 'Seleccione la mascota', trigger: 'change' }],
-  idServicio: [{ required: true, message: 'Seleccione el servicio solicitado', trigger: 'change' }],
-  fecha: [{ required: true, message: 'Seleccione fecha y hora', trigger: 'change' }],
-  hora: [{ required: true, message: 'Seleccione fecha y hora', trigger: 'change' }],
-  motivo: [{ required: true, message: 'Complete el motivo', trigger: 'blur' }],
+  idCliente: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  idMascota: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  idServicio: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  fecha: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  hora: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'change' }],
+  motivo: [{ required: true, message: CAMPO_OBLIGATORIO, trigger: 'blur' }],
 }
 
 const mascotasDelCliente = computed(() =>
   mascotas.value.filter((mascota) => mascota.idCliente === form.idCliente),
 )
+
+// Como el mockup: nombre del veterinario de la sesión, no su usuario.
+const nombreVeterinario = computed(() => {
+  const user = authState.user
+  return [user?.nombre, user?.apellido].filter(Boolean).join(' ') || user?.usuario || ''
+})
 
 async function loadCatalogs() {
   const [loadedClients, loadedPets, loadedServices] = await Promise.all([
@@ -67,6 +78,7 @@ async function loadAppointments(useFilter = true) {
   errorMessage.value = ''
   try {
     citas.value = await listarCitas(useFilter ? filterDate.value : '')
+    consultado.value = true
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible cargar las citas')
   } finally {
@@ -79,6 +91,7 @@ async function initialize() {
   try {
     await loadCatalogs()
     citas.value = await listarCitas(filterDate.value)
+    consultado.value = true
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible cargar los datos')
   } finally {
@@ -100,39 +113,92 @@ function resetForm() {
 function openList() {
   mode.value = 'list'
   selectedCita.value = null
+  codigoBuscado.value = ''
   resetMessages()
   loadAppointments(Boolean(filterDate.value))
 }
 
-function openCreate() {
+// Espera a que el formulario nuevo exista y a que terminen las validaciones de los selectores.
+async function limpiarErrores() {
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve))
+  formRef.value?.clearValidate()
+}
+
+async function openCreate() {
   selectedCita.value = null
   resetForm()
   resetMessages()
   mode.value = 'create'
+  await limpiarErrores()
 }
 
 function onClientChange() {
   form.idMascota = null
 }
 
-function openEdit(cita) {
+function loadCitaInForm(cita) {
   selectedCita.value = cita
+  codigoBuscado.value = cita ? cita.codigo : codigoBuscado.value
   Object.assign(form, {
     ...emptyForm(),
-    idCliente: cita.idCliente,
-    idMascota: cita.idMascota,
-    idServicio: cita.idServicio,
-    fecha: cita.fechaHora.slice(0, 10),
-    hora: cita.fechaHora.slice(11, 16),
+    idCliente: cita?.idCliente ?? null,
+    idMascota: cita?.idMascota ?? null,
+    idServicio: cita?.idServicio ?? null,
+    fecha: cita ? cita.fechaHora.slice(0, 10) : '',
+    hora: cita ? cita.fechaHora.slice(11, 16) : '',
   })
+}
+
+async function openEdit(cita) {
+  loadCitaInForm(cita)
   resetMessages()
   mode.value = 'edit'
+  await limpiarErrores()
+}
+
+// Si se cambia el código escrito, la cita cargada deja de valer.
+function onCodigoInput(value) {
+  if (selectedCita.value && value.trim().toUpperCase() !== selectedCita.value.codigo) {
+    loadCitaInForm(null)
+    resetMessages()
+  }
+}
+
+// "Buscar cita registrada" (pág. 104): busca entre las citas programadas por su código.
+async function buscarCita() {
+  resetMessages()
+  const texto = codigoBuscado.value.trim().toUpperCase()
+  if (!texto) {
+    loadCitaInForm(null)
+    errorMessage.value = CITA_NO_ENCONTRADA
+    return
+  }
+  saving.value = true
+  try {
+    const todas = await listarCitas('')
+    const numero = texto.replace(/^CITA-?/, '')
+    const cita = todas.find((item) => item.estado === 'PROGRAMADA'
+      && (item.codigo === texto || (/^\d+$/.test(numero) && Number(item.codigo.slice(5)) === Number(numero))))
+    loadCitaInForm(cita || null)
+    if (!cita) errorMessage.value = CITA_NO_ENCONTRADA
+    await limpiarErrores()
+  } catch (error) {
+    errorMessage.value = apiMessage(error, 'No fue posible buscar la cita')
+  } finally {
+    saving.value = false
+  }
 }
 
 function openCancel(cita) {
   selectedCita.value = cita
   resetMessages()
   mode.value = 'cancel'
+}
+
+function backFromCancel() {
+  ElMessage.info('Cancelación anulada; la cita se mantiene')
+  openList()
 }
 
 function appointmentPayload(includeDetails = true) {
@@ -144,13 +210,13 @@ function appointmentPayload(includeDetails = true) {
     payload.idCliente = form.idCliente
     payload.idMascota = form.idMascota
     payload.motivo = form.motivo
-    payload.observaciones = form.observaciones || null
   }
   return payload
 }
 
 async function validateForm(properties = undefined) {
-  const validationErrors = await formRef.value.validate(properties).then(() => null).catch((errors) => errors)
+  const validation = properties ? formRef.value.validateField(properties) : formRef.value.validate()
+  const validationErrors = await validation.then(() => null).catch((errors) => errors || true)
   if (validationErrors) {
     errorMessage.value = 'Complete los campos obligatorios'
     return false
@@ -172,13 +238,13 @@ async function submitCreate() {
   saving.value = true
   try {
     await registrarCita(appointmentPayload(true))
-    ElMessage.success('Cita registrada correctamente')
+    ElMessage.success('Cita registrada')
     openList()
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible registrar la cita')
     fieldErrors.value = apiFieldErrors(error)
     if (fieldErrors.value.fechaHora) errorMessage.value = fieldErrors.value.fechaHora
-    if (errorMessage.value === 'Horario no disponible, seleccione otro' || fieldErrors.value.fechaHora) {
+    if (errorMessage.value === HORARIO_NO_DISPONIBLE || fieldErrors.value.fechaHora) {
       fieldErrors.value.hora = errorMessage.value
     }
   } finally {
@@ -188,30 +254,22 @@ async function submitCreate() {
 
 async function submitEdit() {
   resetMessages()
-  const missingFields = []
-  if (!form.idServicio) missingFields.push('idServicio')
-  if (!form.fecha) missingFields.push('fecha')
-  if (!form.hora) missingFields.push('hora')
-  if (missingFields.length) {
-    errorMessage.value = 'Complete los campos obligatorios'
-    missingFields.forEach((field) => {
-      fieldErrors.value[field] = field === 'idServicio'
-        ? 'Seleccione el servicio solicitado'
-        : 'Seleccione fecha y hora'
-    })
+  if (!selectedCita.value) {
+    errorMessage.value = CITA_NO_ENCONTRADA
     return
   }
+  if (!await validateForm(['idServicio', 'fecha', 'hora'])) return
   if (!requireFutureDateTime()) return
   saving.value = true
   try {
     await modificarCita(selectedCita.value.idCita, appointmentPayload(false))
-    ElMessage.success('Cambios de la cita guardados')
+    ElMessage.success('Cita modificada')
     openList()
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible modificar la cita')
     fieldErrors.value = apiFieldErrors(error)
     if (fieldErrors.value.fechaHora) errorMessage.value = fieldErrors.value.fechaHora
-    if (errorMessage.value === 'Horario no disponible, seleccione otro' || fieldErrors.value.fechaHora) {
+    if (errorMessage.value === HORARIO_NO_DISPONIBLE || fieldErrors.value.fechaHora) {
       fieldErrors.value.hora = errorMessage.value
     }
   } finally {
@@ -224,7 +282,7 @@ async function confirmCancel() {
   resetMessages()
   try {
     await cancelarCita(selectedCita.value.idCita)
-    ElMessage.success('Cita cancelada correctamente')
+    ElMessage.success('Cita cancelada')
     openList()
   } catch (error) {
     errorMessage.value = apiMessage(error, 'No fue posible cancelar la cita')
@@ -233,8 +291,10 @@ async function confirmCancel() {
   }
 }
 
+// DD/MM/AAAA, como el mockup ("30/09/2026").
 function formatDate(value) {
-  return new Intl.DateTimeFormat('es-BO').format(new Date(`${value.slice(0, 10)}T00:00:00`))
+  const [anio, mes, dia] = value.slice(0, 10).split('-')
+  return `${dia}/${mes}/${anio}`
 }
 
 function formatDateTime(value) {
@@ -261,20 +321,19 @@ onMounted(initialize)
 
       <div class="form-panel appointments-panel" v-loading="loading">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <div class="appointment-filter">
-          <el-form-item label="Filtrar por día">
-            <el-date-picker v-model="filterDate" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" class="full-width" />
-          </el-form-item>
-        </div>
+        <el-form label-position="top" @submit.prevent="loadAppointments(true)">
+          <div class="form-columns">
+            <el-form-item label="Filtrar por día">
+              <el-date-picker v-model="filterDate" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" placeholder="" class="full-width" />
+            </el-form-item>
+          </div>
+        </el-form>
         <div class="form-actions appointment-toolbar">
           <el-button type="primary" @click="loadAppointments(true)">Filtrar citas</el-button>
           <el-button plain @click="filterDate = ''; loadAppointments(false)">Ver todas</el-button>
         </div>
 
-        <div v-if="!loading && !errorMessage && citas.length === 0" class="empty-appointments">
-          No hay citas registradas para la fecha seleccionada
-        </div>
-        <el-table v-else :data="citas" class="inventory-table appointment-table">
+        <el-table :data="citas" class="inventory-table appointment-table" empty-text=" ">
           <el-table-column label="Fecha" min-width="125">
             <template #default="scope">{{ formatDate(scope.row.fechaHora) }}</template>
           </el-table-column>
@@ -287,12 +346,19 @@ onMounted(initialize)
           <el-table-column label="Estado" width="125">
             <template #default="scope">{{ statusLabel(scope.row.estado) }}</template>
           </el-table-column>
-          <el-table-column label="Acciones" width="175" align="right">
+          <el-table-column label="Acciones" width="215" align="right">
             <template #default="scope">
-              <el-button v-if="scope.row.estado === 'PROGRAMADA'" link class="table-action" @click="openEdit(scope.row)">Modificar</el-button>
-              <el-button v-if="scope.row.estado === 'PROGRAMADA'" link class="table-action danger" @click="openCancel(scope.row)">Cancelar</el-button>
+              <div class="table-actions">
+                <el-button v-if="scope.row.estado === 'PROGRAMADA'" link class="table-action" @click="openEdit(scope.row)">Modificar</el-button>
+                <el-button v-if="scope.row.estado === 'PROGRAMADA'" link class="table-action danger" @click="openCancel(scope.row)">Cancelar</el-button>
+              </div>
             </template>
           </el-table-column>
+          <template #empty>
+            <div v-if="consultado && !loading && !errorMessage" class="empty-appointments inventory-empty">
+              No hay citas registradas para la fecha seleccionada
+            </div>
+          </template>
         </el-table>
       </div>
     </template>
@@ -304,37 +370,41 @@ onMounted(initialize)
       </header>
       <div class="form-panel">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submitCreate">
+        <el-form
+          ref="formRef"
+          :model="form"
+          :rules="rules"
+          label-position="top"
+          hide-required-asterisk
+          @submit.prevent="submitCreate"
+        >
           <div class="form-columns">
             <el-form-item label="Cliente" prop="idCliente" :error="fieldErrors.idCliente">
-              <el-select v-model="form.idCliente" filterable class="full-width" placeholder="Seleccione un cliente" @change="onClientChange">
+              <el-select v-model="form.idCliente" filterable class="full-width" placeholder="" @change="onClientChange">
                 <el-option v-for="cliente in clientes" :key="cliente.idCliente" :label="`${cliente.nombre} ${cliente.apellido}`" :value="cliente.idCliente" />
               </el-select>
             </el-form-item>
             <el-form-item label="Mascota" prop="idMascota" :error="fieldErrors.idMascota">
-              <el-select v-model="form.idMascota" filterable class="full-width" placeholder="Seleccione una mascota" :disabled="!form.idCliente">
+              <el-select v-model="form.idMascota" filterable class="full-width" placeholder="" :disabled="!form.idCliente">
                 <el-option v-for="mascota in mascotasDelCliente" :key="mascota.idMascota" :label="mascota.nombre" :value="mascota.idMascota" />
               </el-select>
             </el-form-item>
             <el-form-item label="Veterinario">
-              <el-input :model-value="authState.user?.usuario || 'Veterinario de la sesión'" readonly />
+              <el-input :model-value="nombreVeterinario" readonly />
             </el-form-item>
             <el-form-item label="Servicio solicitado" prop="idServicio" :error="fieldErrors.idServicio">
-              <el-select v-model="form.idServicio" class="full-width" placeholder="Seleccione el servicio">
+              <el-select v-model="form.idServicio" class="full-width" placeholder="">
                 <el-option v-for="servicio in servicios" :key="servicio.idServicio" :label="servicio.nombre" :value="servicio.idServicio" />
               </el-select>
             </el-form-item>
             <el-form-item label="Fecha" prop="fecha" :error="fieldErrors.fecha">
-              <el-date-picker v-model="form.fecha" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" :disabled-date="esDiaPasado" class="full-width" />
+              <el-date-picker v-model="form.fecha" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" placeholder="" :disabled-date="esDiaPasado" class="full-width" />
             </el-form-item>
             <el-form-item label="Hora" prop="hora" :error="fieldErrors.hora">
-              <el-time-picker v-model="form.hora" format="HH:mm" value-format="HH:mm" class="full-width" />
+              <el-time-picker v-model="form.hora" format="HH:mm" value-format="HH:mm" placeholder="" class="full-width" />
             </el-form-item>
             <el-form-item label="Motivo" prop="motivo" :error="fieldErrors.motivo">
               <el-input v-model="form.motivo" maxlength="255" />
-            </el-form-item>
-            <el-form-item label="Observaciones" prop="observaciones" :error="fieldErrors.observaciones">
-              <el-input v-model="form.observaciones" maxlength="255" />
             </el-form-item>
           </div>
           <div class="form-actions">
@@ -352,29 +422,36 @@ onMounted(initialize)
       </header>
       <div class="form-panel">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submitEdit">
+        <el-form
+          ref="formRef"
+          :model="form"
+          :rules="rules"
+          label-position="top"
+          hide-required-asterisk
+          @submit.prevent="submitEdit"
+        >
           <div class="form-columns">
             <el-form-item label="Buscar cita registrada">
-              <el-input :model-value="selectedCita.codigo" readonly />
+              <el-input v-model="codigoBuscado" maxlength="20" @input="onCodigoInput" @keydown.enter.prevent="buscarCita" />
             </el-form-item>
             <el-form-item label="Cliente y mascota">
-              <el-input :model-value="`${selectedCita.cliente} — ${selectedCita.mascota}`" readonly />
+              <el-input :model-value="selectedCita ? `${selectedCita.cliente} — ${selectedCita.mascota}` : ''" readonly />
             </el-form-item>
             <el-form-item label="Servicio" prop="idServicio" :error="fieldErrors.idServicio">
-              <el-select v-model="form.idServicio" class="full-width">
+              <el-select v-model="form.idServicio" class="full-width" placeholder="" :disabled="!selectedCita">
                 <el-option v-for="servicio in servicios" :key="servicio.idServicio" :label="servicio.nombre" :value="servicio.idServicio" />
               </el-select>
             </el-form-item>
             <el-form-item label="Fecha" prop="fecha" :error="fieldErrors.fecha">
-              <el-date-picker v-model="form.fecha" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" :disabled-date="esDiaPasado" class="full-width" />
+              <el-date-picker v-model="form.fecha" type="date" format="DD/MM/YYYY" value-format="YYYY-MM-DD" placeholder="" :disabled-date="esDiaPasado" :disabled="!selectedCita" class="full-width" />
             </el-form-item>
             <el-form-item label="Hora" prop="hora" :error="fieldErrors.hora">
-              <el-time-picker v-model="form.hora" format="HH:mm" value-format="HH:mm" class="full-width" />
+              <el-time-picker v-model="form.hora" format="HH:mm" value-format="HH:mm" placeholder="" :disabled="!selectedCita" class="full-width" />
             </el-form-item>
           </div>
           <div class="form-actions">
-            <el-button type="primary" disabled>Buscar cita</el-button>
-            <el-button plain native-type="submit" :loading="saving">Guardar cambios</el-button>
+            <el-button type="primary" :loading="saving && !selectedCita" @click="buscarCita">Buscar cita</el-button>
+            <el-button plain native-type="submit" :loading="saving && Boolean(selectedCita)">Guardar cambios</el-button>
             <el-button plain @click="openList">Cancelar</el-button>
           </div>
         </el-form>
@@ -389,15 +466,17 @@ onMounted(initialize)
       <div class="form-panel delete-panel">
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" :closable="false" />
         <h2>¿Cancelar esta cita?</h2>
-        <div class="form-columns">
-          <el-form-item label="Buscar cita"><el-input :model-value="selectedCita.codigo" readonly /></el-form-item>
-          <el-form-item label="Cliente y mascota"><el-input :model-value="`${selectedCita.cliente} — ${selectedCita.mascota}`" readonly /></el-form-item>
-          <el-form-item label="Fecha y hora"><el-input :model-value="formatDateTime(selectedCita.fechaHora)" readonly /></el-form-item>
-          <el-form-item label="Servicio"><el-input :model-value="selectedCita.servicio" readonly /></el-form-item>
-        </div>
+        <el-form label-position="top" @submit.prevent>
+          <div class="form-columns">
+            <el-form-item label="Buscar cita"><el-input :model-value="selectedCita.codigo" readonly /></el-form-item>
+            <el-form-item label="Cliente y mascota"><el-input :model-value="`${selectedCita.cliente} — ${selectedCita.mascota}`" readonly /></el-form-item>
+            <el-form-item label="Fecha y hora"><el-input :model-value="formatDateTime(selectedCita.fechaHora)" readonly /></el-form-item>
+            <el-form-item label="Servicio"><el-input :model-value="selectedCita.servicio" readonly /></el-form-item>
+          </div>
+        </el-form>
         <div class="form-actions">
           <el-button type="primary" :loading="saving" @click="confirmCancel">Sí, cancelar cita</el-button>
-          <el-button plain @click="openList">Volver al listado</el-button>
+          <el-button plain @click="backFromCancel">Volver al listado</el-button>
         </div>
         <p class="form-help">Si no confirmas, la cita permanece programada.</p>
       </div>
